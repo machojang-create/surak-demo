@@ -532,3 +532,20 @@ html:lang(ja) .mn-p,html:lang(zh-CN) .mn-p,html:lang(ja) .lang a,html:lang(zh-CN
 .menu li.has-im .mn-p{font-size:16px}
 @media (min-width:760px){.menu li.has-im{grid-template-columns:148px minmax(0,1fr);gap:18px}.mn-im{width:148px;height:111px}}
 @media (min-width:1000px){.mn-nav{top:77px}.menu li.mn-g{scroll-margin-top:148px}}
+
+/* 안내 페이지(맛집·날씨) */
+.gl{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0}
+.gl a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;border-bottom:1px solid var(--gold2)}
+.tbl{overflow-x:auto;margin:14px 0}
+.tbl table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:left;vertical-align:top;word-break:keep-all}
+.tbl thead th{border-bottom:2px solid var(--ink);font-size:12.5px;color:var(--mute)}
+.tbl tbody th{white-space:nowrap}
+.tbl tbody th a{text-decoration:underline}
+.gd-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;margin:6px 0 12px}
+.when dt{font-weight:800;margin-top:16px}
+.when dd{color:var(--ink2)}
+.art .h2{margin-top:34px}
+.tbl td.n{white-space:nowrap}
+.wxt table{font-size:13.5px}
+.wxt th,.wxt td{padding:10px 4px}

@@ -7,12 +7,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import { LANGS, UI } from './i18n-strings.mjs';
+import { getWeather, pageWeather, pageFood } from './guide-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/site-data.json'), 'utf8'));
 const S = D.SITE, BASE = S.url.replace(/\/$/, '');
-const VER = 'v=' + Date.now().toString(36);
+const VER = 'v=' + crypto.createHash('sha1').update(['css/site.css', 'js/site.js', 'js/weather.js'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n')).join('')).digest('hex').slice(0, 8);
+/* 사이트맵 lastmod 는 페이지 내용이 실제로 바뀐 날만 올린다 — 지우기 전에 옛 페이지를 읽어 둔다 */
+const fileOf = p => p.endsWith('/') ? path.join(ROOT, p, 'index.html') : path.join(ROOT, p);
+const norm = h => h.replace(/\r\n/g, '\n').replace(/\?v=[a-z0-9]+/g, '');
+const OLD = {};
+if (fs.existsSync(path.join(ROOT, 'sitemap.xml'))) for (const m of fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc><lastmod>([^<]+)<\/lastmod>/g)) {
+  const p = m[1].slice(BASE.length); if (fs.existsSync(fileOf(p))) OLD[p] = { mod: m[2], html: norm(fs.readFileSync(fileOf(p), 'utf8')) };
+}
+const MOD = {};
+const ttl = t => (t + ' | ' + S.name).length <= 40 ? t + ' | ' + S.name : t;
 const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const TODAY = process.env.BUILD_DATE || todayKST();
 const warn = []; const written = [];
@@ -149,7 +160,7 @@ ${body}
 <footer class="ft"><div class="ft-in">
   <div class="ft-logo"><img class="ft-mark" src="/img/brand/logo-light.png" alt="" width="50" height="40"/>${esc(S.nameEn)}</div>
   <div class="ft-sub">서울 노원구 수락산 디자인거리 · 수락산역 3번 출구</div>
-  <nav class="ft-nav">${MENU.map(m => `<a href="${m.href}">${m.label}</a>`).join('')}</nav>
+  <nav class="ft-nav">${MENU.map(m => `<a href="${m.href}">${m.label}</a>`).join('')}<a href="/food/">수락산역 맛집</a><a href="/weather/">수락산 날씨</a></nav>
   <div class="ft-note">매장 정보는 각 매장의 메뉴판과 매장 등록 정보를 바탕으로 정리했으며, 바뀔 수 있습니다.</div>
   <div class="ft-copy">© 2026 ${esc(S.name)}</div>
 </div></footer>
@@ -163,6 +174,7 @@ ${body.includes('data-wx') ? `<script src="/js/weather.js?${VER}" defer></script
 function write(p, html) {
   const file = p.endsWith('/') ? path.join(ROOT, p, 'index.html') : path.join(ROOT, p);
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, html); written.push(p);
+  MOD[p] = OLD[p] && OLD[p].html === norm(html) ? OLD[p].mod : TODAY;
 }
 const I18N = Object.fromEntries(LANGS.map(l => { const f = path.join(ROOT, 'content/i18n', l.code + '.json'); return [l.code, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}]; }));
 const missing = new Set();
@@ -186,7 +198,7 @@ ${body}
 </div></footer>
 `;
 }
-const wxBox = () => `<section class="wx" data-wx aria-label="오늘 수락산 날씨"><div class="wx-h"><div class="kicker">TODAY ON SURAKSAN</div><h2>오늘 수락산 날씨</h2></div><div class="wx-b" aria-live="polite"><p class="wx-load">날씨를 불러오는 중이에요…</p></div><p class="wx-src">수락산역 일대 예보 · 자료 <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · 특보는 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청 날씨누리</a></p></section>`;
+const wxBox = (more = true) => `<section class="wx" data-wx aria-label="오늘 수락산 날씨"><div class="wx-h"><div class="kicker">TODAY ON SURAKSAN</div><h2>오늘 수락산 날씨</h2></div><div class="wx-b" aria-live="polite"><p class="wx-load">날씨를 불러오는 중이에요…</p></div><p class="wx-src">수락산역 일대 예보 · 자료 <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · 특보는 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청 날씨누리</a></p>${more ? '<p class="gl"><a href="/weather/">수락산 날씨 7일 예보 →</a></p>' : ''}</section>`;
 const menuList = (list, row) => { let g = '', k = 0; return list.map(m => { const h = m.g && m.g !== g ? (g = m.g, ++k, true) : false; return (h ? `<li class="mn-g" id="mg-${k}">${row.g(m.g)}</li>` : '') + row.m(m); }).join(''); };
 const menuGroups = list => [...new Set(list.map(m => m.g).filter(Boolean))];
 /* 메뉴가 길어서 분류 단추를 위에 붙여 둔다(누르면 그 분류로) */
@@ -226,12 +238,12 @@ const FAQ = [
 function pageHome() {
   const latest = POSTS[POSTS.length - 1]; const col = COLS[COLS.length - 1]; const tr = D.TRAILS[0];
   const body = `<section class="hero"><video class="hero-v" autoplay muted loop playsinline preload="metadata" aria-hidden="true"><source src="/media/surak-home.mp4" type="video/mp4"/></video>
-<div class="hero-sh"></div><div class="hero-in"><div class="kicker light">SURAK DESIGN STREET · NOWON, SEOUL</div>
+<div class="hero-sh"></div><div class="hero-in"><div class="kicker light">수락산역 맛집 · 먹자골목 · 등산코스</div>
 <h1 class="hero-t">수락산 아래,<br/>골목의 맛과 이야기</h1>
 <p class="hero-s">정상까지 637m, 김밥까지 407m. 오늘은 어느 쪽부터 가실래요?</p>
 <a class="hero-cta" href="#shops">가게 둘러보기 <i>↓</i></a></div></section>
-<div class="wrap">${wxBox()}<section class="sec" id="shops">${head('THE SHOPS', '디자인거리의 가게들', '수락스트릿이 소개하는 세 곳의 이야기.', 'h2')}
-<div class="sc-grid">${SHOPS.map((s, i) => shopCard(s, i)).join('')}</div><div class="lang-line"><span lang="en">For visitors</span>${langBar('', '').replace(/<a href="\/" lang="ko">한국어<\/a>/, '')}</div></section>
+<div class="wrap">${wxBox()}<section class="sec" id="shops">${head('THE SHOPS', '디자인거리의 가게들', '수락산역 맛집 세 곳의 메뉴와 이야기.', 'h2')}
+<div class="sc-grid">${SHOPS.map((s, i) => shopCard(s, i)).join('')}</div><p class="gl"><a href="/food/">수락산역 맛집·먹자골목 한눈에 비교 →</a></p><div class="lang-line"><span lang="en">For visitors</span>${langBar('', '').replace(/<a href="\/" lang="ko">한국어<\/a>/, '')}</div></section>
 <section class="sec about">${head('ABOUT', '산이 먼저냐, 밥이 먼저냐', '', 'h2')}
 <div class="about-b">
 <p>수락산역 3번 출구를 나오면 두 가지 유혹이 동시에 손짓합니다. 한쪽은 해발 637m 수락산 주봉, 다른 한쪽은 걸어서 5분 거리 <strong>수락산 디자인거리</strong>, 흔히 <strong>수락산역 먹자골목</strong>이라 부르는 맛집 골목. 수락스트릿은 그 갈림길에서 「오늘은 무엇부터」를 함께 고민해 주는 동네 안내서입니다.</p>
@@ -239,7 +251,7 @@ function pageHome() {
 <p>매주 월요일에는 인물 연재 <a href="/people/">「수락산 사람들」</a>이 올라옵니다. 천상병 시인, 매월당 김시습처럼 이 산 아래 머물다 간 사람들의 이야기를 그림과 함께 천천히 풀어 놓습니다. 산은 늘 그 자리인데, 이야기는 매주 한 편씩 자랍니다.</p>
 <p><a href="/trail/">수락산 등산 코스</a>도 체력별로 챙겨 두었습니다. 정상을 노리는 주봉 코스부터 물소리 따라 걷는 벽운계곡, 가볍게 한 바퀴 도는 둘레길까지. 내려오는 길이 오르는 길보다 즐거운 동네, 수락산 디자인거리에 오신 걸 환영합니다.</p>
 </div>
-<nav class="tags" aria-label="주제 태그">${[['#수락산', '/#faq'], ['#수락산등산코스', '/trail/'], ['#수락산맛집', '/#shops'], ['#수락산역맛집', '/#shops'], ['#수락산먹자골목', '/#faq'], ['#수락산기차바위', '/#faq'], ['#수락휴', '/#faq'], ['#수락산디자인거리', '/column/halfday/'], ['#벽운계곡', '/trail/byeokun-valley/'], ['#수락산둘레길', '/trail/dulle/'], ['#등산후맛집', '/column/mealtime/'], ['#노원맛집', '/#shops'], ['#천상병공원', POSTS[0] ? POSTS[0].url : '/people/'], ['#수락산사람들', '/people/']].map(t => `<a href="${t[1]}">${t[0]}</a>`).join('')}</nav>
+<nav class="tags" aria-label="주제 태그">${[['#수락산', '/#faq'], ['#수락산등산코스', '/trail/'], ['#수락산맛집', '/food/'], ['#수락산역맛집', '/food/'], ['#수락산먹자골목', '/food/'], ['#상계동맛집', '/food/'], ['#수락산날씨', '/weather/'], ['#수락산기차바위', '/#faq'], ['#수락휴', '/#faq'], ['#수락산디자인거리', '/column/halfday/'], ['#벽운계곡', '/trail/byeokun-valley/'], ['#수락산둘레길', '/trail/dulle/'], ['#등산후맛집', '/column/mealtime/'], ['#노원구맛집', '/food/'], ['#천상병공원', POSTS[0] ? POSTS[0].url : '/people/'], ['#수락산사람들', '/people/']].map(t => `<a href="${t[1]}">${t[0]}</a>`).join('')}</nav>
 </section>
 <section class="sec faq" id="faq">${head('FAQ', '수락산, 이것부터 물어보세요', '수락산 등산코스, 기차바위, 수락휴, 수락산역 먹자골목까지 — 가장 많이 찾는 질문.', 'h2')}
 <div class="faq-l">${FAQ.map(([q, a], k) => `<details class="faq-i"${k === 0 ? ' open' : ''}><summary>${esc(q)}</summary><p>${esc(a).replace('「등산 후 한 끼」', '<a href="/column/mealtime/">「등산 후 한 끼」</a>').replace('「수락산 사람들」', '<a href="/people/">「수락산 사람들」</a>')}</p></details>`).join('')}</div>
@@ -250,11 +262,16 @@ ${latest ? `<a class="tz" href="${latest.url}"><div class="tz-img ill" style="ba
 <a class="tz" href="/trail/${tr.slug}/">${tr.hero ? `<div class="tz-img ill" style="background-image:url(${img(tr.hero.img)})"></div>` : '<div class="tz-img tz-mtn"><span>637m</span></div>'}<div class="tz-b"><div class="tz-k">등산로</div><h3>${esc(tr.name)}</h3><p>${esc(tr.lead)}</p></div></a>
 </div></section>
 ${gameCard()}</div>`;
-  write('/', layout({ p: '/', title: `${S.name} — 수락산 등산코스 · 수락산역 맛집 · 먹자골목 안내`, desc: S.desc, sec: 'shops', body,
+  write('/', layout({ p: '/', title: ttl('수락산역 맛집·먹자골목, 수락산 등산코스'), desc: '수락산역 3번 출구 먹자골목 맛집의 메뉴·가격, 수락산 등산코스와 오늘 날씨를 한곳에서.', sec: 'shops', body,
     keywords: '수락산, 수락산 등산코스, 수락산역, 수락산 맛집, 수락산역 맛집, 수락산 먹자골목, 수락산역 먹자골목, 수락산 기차바위, 수락산 석림사, 수락산 자연휴양림, 수락휴, 수락산 디자인서울거리, 수락산 디자인거리, 수락산역 3번출구, 수락산 계곡, 벽운계곡, 수락산 둘레길, 불암산, 장암역 등산, 노원 맛집, 상계동 맛집, 등산 후 맛집, 천상병공원, 수락스트릿, 팔선당, 쿠마키친, 오공김밥',
     ld: [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, { '@context': 'https://schema.org', '@type': 'WebSite', name: S.name, alternateName: S.nameEn, url: BASE + '/', inLanguage: 'ko-KR', description: S.desc },
       { '@context': 'https://schema.org', '@type': 'Organization', name: S.name, alternateName: S.nameEn, url: BASE + '/', logo: abs('img/brand/icon-512.png') }] }));
 }
+const SHOP_SEO = {
+  palseondang: { kw: '수락산역 중국집', desc: '수락산역 3번 출구 중식당 팔선당. 짜장면·짬뽕·탕수육부터 요리까지 전체 메뉴와 가격.' },
+  kumakitchen: { kw: '수락산역 돈까스', desc: '수락산역 돈카츠·우동·나베 쿠마키친. 사진으로 보는 전체 메뉴와 가격, 영업시간, 주차.' },
+  ogonggimbap: { kw: '수락산역 김밥', desc: '등산 전에 들르는 수락산역 김밥집 오공김밥. 아침 9시 영업, 김밥·떡볶이 메뉴와 가격.' },
+};
 function pageShop(s, i) {
   const t = s.full || s.name;
   const body = `<section class="sh-hero" style="background-image:url(${img(s.hero)})"><div class="sh-hero-sh"></div><div class="sh-hero-in"><a class="back light" href="/#shops">← 매장</a>
@@ -262,7 +279,7 @@ function pageShop(s, i) {
 <div class="wrap"><div class="sh-grid"><div class="sh-main">
 <section class="sec-s"><div class="kicker">OUR STORY</div><p class="lead">${esc(s.lead)}</p>${s.story.split('\n').map(x => `<p>${esc(x)}</p>`).join('')}</section>
 <section class="pts">${s.points.map(p => `<div class="pt"><div class="pt-k">${esc(p.k)}</div><h3>${esc(p.h)}</h3><p>${esc(p.d)}</p></div>`).join('')}</section>
-<section class="sec-s" id="menu"><div class="kicker">MENU</div><h2 class="h2">오늘, 뭐가 당기세요?</h2>
+<section class="sec-s" id="menu"><div class="kicker">MENU</div><h2 class="h2">${esc(s.name.replace(/ 수락산점$/, ''))} 메뉴와 가격</h2>
 ${langBar('', `shop/${s.key}/`)}
 ${s.menuImg ? `<img class="menu-img" src="${img(s.menuImg)}" alt="${esc(s.name)} 대표 메뉴" loading="lazy"/>` : ''}
 ${menuNav(s.menu)}<ul class="menu">${menuList(s.menu, { g: x => esc(x), m: m => menuItem(m, `${s.name} ${m.n}`, `<div class="mn-row"><span class="mn-n">${esc(m.n)}${m.best ? '<em>대표</em>' : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">${m.p}원</span>` : ''}</div>${m.d ? `<p>${esc(m.d)}</p>` : ''}`) })}</ul>
@@ -273,10 +290,10 @@ ${s.parking ? `<dt>주차</dt><dd>${esc(s.parking)}</dd>` : ''}<dt>전화</dt><d
 <div class="btns"><a class="btn dark" href="tel:${s.tel.replace(/-/g, '')}">전화하기</a><a class="btn" href="${s.map}" target="_blank" rel="noopener">길찾기</a><a class="btn" href="${s.place}" target="_blank" rel="noopener">네이버 플레이스</a></div>
 <p class="small">영업시간·메뉴는 바뀔 수 있어요. 출발 전 네이버 플레이스에서 확인해 주세요.</p></div></aside></div>
 <section class="sec"><div class="kicker">OTHER SHOPS</div><div class="sc-grid two">${SHOPS.filter(x => x.key !== s.key).map(x => shopCard(x, SHOPS.indexOf(x))).join('')}</div></section></div>`;
-  write(`/shop/${s.key}/`, layout({ p: `/shop/${s.key}/`, title: `${t} — ${s.cat} · 수락산 디자인거리 | ${S.name}`,
-    desc: cut(`${t}(${s.cat}). ${s.tagline} ${s.lead} ${s.addr}, ${s.way}.`, 155), image: s.hero, sec: 'shops', body, alts: altsFor(`shop/${s.key}/`),
-    keywords: `${s.name}, ${t}, 수락산 맛집, 수락산역 맛집, 수락산 먹자골목, 수락산역 ${s.cat}, 수락산 디자인거리, 노원 ${s.cat}`,
-    ld: [shopLd(s)], crumbs: [['수락스트릿', '/'], ['매장', '/'], [t, `/shop/${s.key}/`]] }));
+  write(`/shop/${s.key}/`, layout({ p: `/shop/${s.key}/`, title: ttl(`${SHOP_SEO[s.key].kw} ${s.name.replace(/ 수락산점$/, '')} 메뉴·가격`),
+    desc: SHOP_SEO[s.key].desc, image: s.hero, sec: 'shops', body, alts: altsFor(`shop/${s.key}/`),
+    keywords: `${s.name}, ${SHOP_SEO[s.key].kw}, 수락산 맛집, 수락산역 맛집, 수락산 먹자골목, 수락산 디자인거리, 상계동 맛집, 노원구 맛집`,
+    ld: [shopLd(s)], crumbs: [['수락스트릿', '/'], ['수락산역 맛집', '/food/'], [t, `/shop/${s.key}/`]] }));
 }
 /* ── 외국어 매장 안내 (en · zh · ja) ── */
 function pageForeignShop(l, s) {
@@ -336,7 +353,7 @@ ${play}<p class="gm-note">폰·PC 브라우저에서 바로 열립니다. 소리
 <div class="gm-cast">${(G.cast || []).map(c => `<div class="gm-who"><img src="${img(c.face)}" alt="${esc(c.shop)} 사장님" width="96" height="96" loading="lazy"/><div class="gm-who-b"><div class="gm-shop">${esc(c.shop)}</div><div class="gm-role">${esc(c.role)}</div><p class="gm-line">“${esc(c.line)}”</p></div></div>`).join('')}</div>
 ${ready ? `<div class="gm-end">${play}</div>` : ''}
 </section></div>`;
-  write('/play/', layout({ p: '/play/', title: `${G.title} — ${G.sub} | 수락산역 골목 좀비 디펜스 웹게임 | ${S.name}`, desc: cut(`${G.desc} 설치 없이 폰·PC 브라우저에서 무료로.`, 155), image: G.banner || undefined, sec: 'game', body,
+  write('/play/', layout({ p: '/play/', title: `${G.title} — 수락산역 좀비 디펜스 웹게임`, desc: '낮에는 장사, 밤에는 좀비와 싸우는 수락산역 골목 웹게임. 설치 없이 무료로.', image: G.banner || undefined, sec: 'game', body,
     keywords: '수락산 스트릿, 수락스트릿 게임, 무료 웹게임, 좀비 디펜스, 가게 운영 게임, 수락산역, 오공김밥, 쿠마키친, 팔선당',
     ld: [{ '@context': 'https://schema.org', '@type': 'VideoGame', name: G.title, description: G.desc, url: BASE + '/play/', image: BASE + img(G.banner).replace(/\.webp$/, '.jpg'), genre: ['로그라이크', '디펜스', '경영'], gamePlatform: ['웹 브라우저', '모바일 브라우저'], applicationCategory: 'Game', operatingSystem: 'Web', inLanguage: 'ko-KR', offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' } }],
     crumbs: [['수락스트릿', '/'], ['게임', '/play/']] }));
@@ -350,8 +367,8 @@ function pagePeople() {
 <div class="bd"><div class="bd-head"><span>번호</span><span>제목</span><span>공개일</span></div>${rows || '<p class="bd-empty">첫 이야기를 준비하고 있어요.</p>'}</div>
 ${next ? `<div class="bd-next"><div class="kicker">NEXT</div><div class="bd-next-b"><span class="bd-next-im" style="background-image:url(/${next.ill})"></span><div><strong>제${next.no}화 · ${esc(next.name)}</strong><p>${esc(next.sub)} — ${fmtDate(epDate(next.no))} 공개 예정</p></div></div></div>` : ''}
 <p class="small center">역사 기록을 바탕으로 쓰되, 수락산 일대에 전해 내려오는 이야기(야사)는 본문에 그렇다고 밝혀 둡니다.</p></section></div>`;
-  write('/people/', layout({ p: '/people/', title: `인물 연재 「수락산 사람들」 | ${S.name}`,
-    desc: `수락산 자락에 발자취를 남긴 사람들의 이야기를 매주 한 편씩 연재합니다. ${POSTS.map(p => p.name).join(' · ')}`.trim(), image: POSTS[0] ? POSTS[0].hero : undefined,
+  write('/people/', layout({ p: '/people/', title: ttl('수락산 사람들 — 산에 머문 인물 이야기'),
+    desc: cut(`수락산 자락의 인물 이야기를 매주 한 편. ${POSTS.map(p => p.name).join(' · ')}`, 80), image: POSTS[0] ? POSTS[0].hero : undefined,
     sec: 'people', body, crumbs: [['수락스트릿', '/'], ['인물 연재', '/people/']],
     ld: [{ '@context': 'https://schema.org', '@type': 'Blog', name: '수락산 사람들', url: abs('/people/'), inLanguage: 'ko-KR',
       blogPost: POSTS.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: abs(p.url), datePublished: p.date })) }] }));
@@ -376,7 +393,7 @@ ${next ? `<a class="next" href="${next.url}"><small>다음 화</small>제${next.
   : upcoming ? `<div class="fin"><small>NEXT</small>제${upcoming.no}화 · ${esc(upcoming.name)}<br/><span>${fmtDate(epDate(upcoming.no))} 공개 예정</span></div>` : ''}
 <nav class="pn">${prev ? `<a href="${prev.url}">← 제${prev.no}화</a>` : '<span></span>'}<a href="/people/">목록</a>${next ? `<a href="${next.url}">제${next.no}화 →</a>` : '<span></span>'}</nav>
 </article></div>`;
-  write(p.url, layout({ p: p.url, title: `${p.title} | 수락산 사람들 제${p.no}화`, desc: cut(p.summary, 155), image: p.hero, type: 'article', sec: 'people', body,
+  write(p.url, layout({ p: p.url, title: (`${p.title} | 수락산 사람들`).length <= 40 ? `${p.title} | 수락산 사람들` : p.title, desc: cut(p.summary, 80), image: p.hero, type: 'article', sec: 'people', body,
     published: p.date, keywords: p.keywords,
     crumbs: [['수락스트릿', '/'], ['인물 연재', '/people/'], [`제${p.no}화 ${p.name}`, p.url]],
     ld: [{ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.summary, image: [abs(p.hero)], inLanguage: 'ko-KR',
@@ -388,7 +405,7 @@ function pageColumns() {
   const body = `<div class="wrap"><section class="sec">${head('COLUMN', '칼럼', '수락산 디자인거리를 더 잘 즐기는 법.')}<div class="cols">
 ${[...COLS].reverse().map(c => `<a class="colc" href="/column/${c.id}/"><div class="colc-img" style="background-image:url(${img(c.img)})"></div><div class="colc-b"><div class="kicker">No. ${num2(c.no)} · ${c.date}</div><h2>${esc(c.title)}</h2><p>${esc(c.summary)}</p><span class="more">읽기 <i>→</i></span></div></a>`).join('')}
 </div></section></div>`;
-  write('/column/', layout({ p: '/column/', title: `칼럼 — 수락산 디자인거리 즐기는 법 | ${S.name}`, desc: '수락산 디자인거리 반나절 코스, 등산 전후 식사 시간표 등 동네를 더 잘 즐기는 법.', sec: 'column', body,
+  write('/column/', layout({ p: '/column/', title: ttl('수락산 칼럼 — 등산과 동네 맛집 이야기'), desc: '수락산 등산 전후 식사, 계절 산행, 디자인거리 반나절 코스 등 동네를 즐기는 글.', image: COLS[COLS.length - 1].img, sec: 'column', body,
     crumbs: [['수락스트릿', '/'], ['칼럼', '/column/']] }));
 }
 function pageColumn(c, i) {
@@ -400,7 +417,7 @@ ${c.cap ? `<figure class="ill-hero"><img src="${img(c.img)}" alt="${esc(c.cap)} 
 <blockquote>${esc(c.summary)}</blockquote><div class="art-body">${parasPics(c.body, c.pics)}</div>
 ${c.shops ? `<div class="kicker mt">글에 나온 가게</div><div class="sc-grid mini">${c.shops.map(k => { const s = SHOPS.find(x => x.key === k); return shopCard(s, SHOPS.indexOf(s), 'h2'); }).join('')}</div>` : ''}
 <nav class="pn">${pv ? `<a href="/column/${pv.id}/">← 이전 글</a>` : '<span></span>'}<a href="/column/">목록</a>${nx ? `<a href="/column/${nx.id}/">다음 글 →</a>` : '<span></span>'}</nav></article></div>`;
-  write(`/column/${c.id}/`, layout({ p: `/column/${c.id}/`, title: `${c.title} | ${S.name} 칼럼`, desc: cut(c.summary + ' ' + c.body, 155), image: c.img, type: 'article', published: c.publish, sec: 'column', body,
+  write(`/column/${c.id}/`, layout({ p: `/column/${c.id}/`, title: ttl(c.title), desc: cut(c.summary, 80), image: c.img, type: 'article', published: c.publish, sec: 'column', body,
     crumbs: [['수락스트릿', '/'], ['칼럼', '/column/'], [c.title, `/column/${c.id}/`]],
     ld: [{ '@context': 'https://schema.org', '@type': 'Article', headline: c.title, description: c.summary, image: [abs(c.img)], inLanguage: 'ko-KR',
       datePublished: c.publish || S.seriesStart, author: { '@type': 'Organization', name: '수락스트릿 편집부' }, mainEntityOfPage: abs(`/column/${c.id}/`) }] }));
@@ -409,7 +426,7 @@ function pageTrails() {
   const body = `<div class="wrap"><section class="sec">${head('TRAILS', '수락산 등산코스', '수락산역 3번 출구에서 시작하는 세 갈래 길 — 소요시간·난이도·구간 안내.')}${wxBox()}<div class="trs">
 ${D.TRAILS.map((t, i) => `<a class="trc" href="/trail/${t.slug}/">${t.hero ? `<div class="trc-img"><img src="${img(t.hero.img)}" alt="" loading="lazy" width="1600" height="894"/></div>` : ''}<div class="trc-n">${num2(i + 1)}</div><div class="trc-b"><div class="trc-lv">${esc(t.level)} · ${esc(t.dist)} · ${esc(t.time)}</div><h2>${esc(t.name)}</h2><p>${esc(t.lead)}</p><div class="route">${t.route.map(esc).join('<i>›</i>')}</div></div></a>`).join('')}
 </div><div class="safety"><div class="kicker">SAFETY</div><ul>${D.SAFETY.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div></section></div>`;
-  write('/trail/', layout({ p: '/trail/', title: `수락산 등산코스 — 주봉 · 벽운계곡 · 둘레길 소요시간·난이도 | ${S.name}`, desc: '수락산역 3번 출구에서 시작하는 수락산 등산코스 세 가지 — 정상 주봉 코스(8.2km·약 4시간), 벽운계곡 코스, 둘레길 코스의 소요시간·난이도·구간 안내와 안전 수칙. 하산 후엔 수락산역 먹자골목으로.', sec: 'trail', body,
+  write('/trail/', layout({ p: '/trail/', title: ttl('수락산 등산코스 추천 — 초보·난이도·시간'), desc: '수락산역에서 오르는 주봉·벽운계곡·둘레길 코스의 거리, 소요시간, 난이도와 안전 수칙.', image: D.TRAILS[0].hero ? D.TRAILS[0].hero.img : undefined, sec: 'trail', body,
     crumbs: [['수락스트릿', '/'], ['등산로', '/trail/']] }));
 }
 function pageTrail(t, i) {
@@ -424,7 +441,7 @@ ${t.marks.length ? `<h2 class="h2">구간 안내</h2><ol class="tl">${t.marks.ma
 <div class="safety"><div class="kicker">SAFETY</div><ul>${D.SAFETY.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
 <div class="kicker mt">출발 전 · 하산 후 들르기</div><div class="sc-grid mini">${SHOPS.map((s, k) => shopCard(s, k, 'h2')).join('')}</div>
 <nav class="pn">${i > 0 ? `<a href="/trail/${D.TRAILS[i - 1].slug}/">← 이전 코스</a>` : '<span></span>'}<a href="/trail/">목록</a>${i < D.TRAILS.length - 1 ? `<a href="/trail/${D.TRAILS[i + 1].slug}/">다음 코스 →</a>` : '<span></span>'}</nav></article></div>`;
-  write(`/trail/${t.slug}/`, layout({ p: `/trail/${t.slug}/`, image: t.hero ? t.hero.img : undefined, title: `${t.name} — ${t.dist} · ${t.level} | 수락산 등산로`, desc: cut(`${t.name}: ${t.lead} 경로 ${t.route.join('→')}. ${t.dist}, ${t.time}.`, 155), sec: 'trail', body,
+  write(`/trail/${t.slug}/`, layout({ p: `/trail/${t.slug}/`, image: t.hero ? t.hero.img : undefined, title: ttl(`${t.name.includes('수락산') ? '' : '수락산 '}${t.name} — ${t.dist}·${t.level}`), desc: cut(`${t.name} ${t.dist}, ${t.time}. ${t.lead}`, 80), sec: 'trail', body,
     crumbs: [['수락스트릿', '/'], ['등산로', '/trail/'], [t.name, `/trail/${t.slug}/`]] }));
 }
 function page404() {
@@ -435,22 +452,23 @@ function page404() {
 }
 
 /* ── 실행: 생성 폴더 비우고 다시 만든다 ── */
-for (const d of ['shop', 'play', 'people', 'column', 'trail', ...LANGS.map(l => l.code)])   /* ★ /game/ 은 다른 창이 올린 실제 게임 — 절대 지우지 않는다 */
+for (const d of ['food', 'weather', 'shop', 'play', 'people', 'column', 'trail', ...LANGS.map(l => l.code)])   /* ★ /game/ 은 다른 창이 올린 실제 게임 — 절대 지우지 않는다 */
  fs.rmSync(path.join(ROOT, d), { recursive: true, force: true });
 pageHome(); SHOPS.forEach(pageShop); pageGame(); pagePeople(); POSTS.forEach(pagePost);
 LANGS.forEach(l => { pageForeignHome(l); SHOPS.forEach(s => pageForeignShop(l, s)); });
 pageColumns(); COLS.forEach(pageColumn); pageTrails(); D.TRAILS.forEach(pageTrail); page404();
+const GUIDE = { esc, img, abs, head, layout, write, wxBox, ttl, SHOPS, S, TODAY };
+pageFood(GUIDE); pageWeather(GUIDE, await getWeather(ROOT));
 
 /* 사이트맵 · robots · RSS */
-const lastmod = p => { const m = p.match(/^\/people\/(\d+)-/); if (m) { const x = POSTS.find(q => q.no === +m[1]); return x ? x.date : TODAY; } const c = COLS.find(q => p === `/column/${q.id}/`); return c && c.publish ? c.publish : TODAY; };
 const urls = written.filter(p => p !== '/404.html');
 // /game/(게임 앱 화면)은 사이트맵에 넣지 않는다 — 제목·본문·대표주소가 없어 「크롤링됨-색인 안 됨」으로 쌓인다(2026-11-19 실측). 소개는 /play/
-fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(p => `  <url><loc>${abs(p)}</loc><lastmod>${lastmod(p)}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(p => `  <url><loc>${abs(p)}</loc><lastmod>${MOD[p]}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /app-legacy.html\nDisallow: /functions/\nDisallow: /content/\nDisallow: /tools/\n\nSitemap: ${BASE}/sitemap.xml\n`);
 const items = [...POSTS.map(p => ({ t: `[수락산 사람들 제${p.no}화] ${p.title}`, u: abs(p.url), d: p.summary, date: p.date })),
   ...COLS.map(c => ({ t: c.title, u: abs(`/column/${c.id}/`), d: c.summary, date: c.publish || S.seriesStart }))].sort((a, b) => b.date.localeCompare(a.date));
 const rfc = d => new Date(d + 'T09:00:00+09:00').toUTCString();
-fs.writeFileSync(path.join(ROOT, 'rss.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>${esc(S.name)}</title><link>${BASE}/</link><description>${esc(S.desc)}</description><language>ko</language><lastBuildDate>${new Date().toUTCString()}</lastBuildDate>\n${items.map(it => `<item><title>${esc(it.t)}</title><link>${it.u}</link><guid>${it.u}</guid><description>${esc(it.d)}</description><pubDate>${rfc(it.date)}</pubDate></item>`).join('\n')}\n</channel></rss>\n`);
+fs.writeFileSync(path.join(ROOT, 'rss.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n<title>${esc(S.name)}</title><link>${BASE}/</link><description>${esc(S.desc)}</description><language>ko</language><lastBuildDate>${rfc(items[0].date)}</lastBuildDate>\n${items.map(it => `<item><title>${esc(it.t)}</title><link>${it.u}</link><guid>${it.u}</guid><description>${esc(it.d)}</description><pubDate>${rfc(it.date)}</pubDate></item>`).join('\n')}\n</channel></rss>\n`);
 
 console.log(`기준일 ${TODAY} · 페이지 ${written.length}개 · 연재 공개 ${POSTS.length}/${ALL_POSTS.length}화`);
 written.forEach(p => console.log('  ' + p));

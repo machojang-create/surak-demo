@@ -135,11 +135,8 @@ ${(alts || []).map(a => `<link rel="alternate" hreflang="${a[0]}" href="${abs(a[
 <meta property="og:image" content="${ogImg}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 ${published ? `<meta property="article:published_time" content="${published}T09:00:00+09:00"/>\n` : ''}${S.googleVerify ? `<meta name="google-site-verification" content="${esc(S.googleVerify)}"/>\n` : ''}${S.naverVerify ? `<meta name="naver-site-verification" content="${esc(S.naverVerify)}"/>\n` : ''}<meta name="theme-color" content="#F5F1EA"/>
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"/>
-<link rel="icon" type="image/png" sizes="48x48" href="/img/brand/favicon-48.png"/>
-<link rel="icon" type="image/png" sizes="96x96" href="/img/brand/favicon-96.png"/>
-<link rel="icon" type="image/png" sizes="192x192" href="/img/brand/icon-192.png"/>
-<link rel="apple-touch-icon" sizes="180x180" href="/img/brand/apple-touch-icon.png"/>
+<link rel="icon" type="image/png" sizes="96x96" href="${abs('img/brand/favicon-96.png')}"/>
+<link rel="apple-touch-icon" sizes="180x180" href="${abs('img/brand/apple-touch-icon.png')}"/>
 <link rel="manifest" href="/site.webmanifest"/>
 <link rel="alternate" type="application/rss+xml" title="${esc(S.name)}" href="/rss.xml"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>

@@ -150,7 +150,7 @@ ${body}
   <div class="ft-logo"><img class="ft-mark" src="/img/brand/logo-light.png" alt="" width="50" height="40"/>${esc(S.nameEn)}</div>
   <div class="ft-sub">서울 노원구 수락산 디자인거리 · 수락산역 3번 출구</div>
   <nav class="ft-nav">${MENU.map(m => `<a href="${m.href}">${m.label}</a>`).join('')}</nav>
-  <div class="ft-note">매장 정보는 각 매장의 네이버 플레이스 등록 정보를 바탕으로 정리했으며, 바뀔 수 있습니다.</div>
+  <div class="ft-note">매장 정보는 각 매장의 메뉴판과 매장 등록 정보를 바탕으로 정리했으며, 바뀔 수 있습니다.</div>
   <div class="ft-copy">© 2026 ${esc(S.name)}</div>
 </div></footer>
 <nav class="tb" aria-label="하단 메뉴">${MENU.map(m => `<a href="${m.href}"${m.id === sec ? ' class="on" aria-current="page"' : ''}>${svg(m.ic)}<span>${m.label}</span></a>`).join('')}</nav>
@@ -187,7 +187,11 @@ ${body}
 `;
 }
 const wxBox = () => `<section class="wx" data-wx aria-label="오늘 수락산 날씨"><div class="wx-h"><div class="kicker">TODAY ON SURAKSAN</div><h2>오늘 수락산 날씨</h2></div><div class="wx-b" aria-live="polite"><p class="wx-load">날씨를 불러오는 중이에요…</p></div><p class="wx-src">수락산역 일대 예보 · 자료 <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · 특보는 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청 날씨누리</a></p></section>`;
-const menuList = (list, row) => { let g = ''; return list.map(m => { const h = m.g && m.g !== g ? (g = m.g, true) : false; return (h ? `<li class="mn-g">${row.g(m.g)}</li>` : '') + row.m(m); }).join(''); };
+const menuList = (list, row) => { let g = '', k = 0; return list.map(m => { const h = m.g && m.g !== g ? (g = m.g, ++k, true) : false; return (h ? `<li class="mn-g" id="mg-${k}">${row.g(m.g)}</li>` : '') + row.m(m); }).join(''); };
+const menuGroups = list => [...new Set(list.map(m => m.g).filter(Boolean))];
+/* 메뉴가 길어서 분류 단추를 위에 붙여 둔다(누르면 그 분류로) */
+const menuNav = (list, T = x => x) => { const gs = menuGroups(list); return gs.length > 1 ? `<nav class="mn-nav">${gs.map((g, i) => `<a href="#mg-${i + 1}">${esc(T(g))}</a>`).join('')}</nav>` : ''; };
+const menuItem = (m, alt, inner) => m.img ? `<li class="has-im"><img class="mn-im" src="${img(m.img)}" alt="${esc(alt)}" width="480" height="360" loading="lazy" decoding="async"/><div>${inner}</div></li>` : `<li>${inner}</li>`;
 const head = (k, t, s, tag = 'h1') => `<header class="ph"><div class="kicker">${k}</div><${tag} class="ph-t">${t}</${tag}>${s ? `<p class="ph-s">${s}</p>` : ''}</header>`;
 
 /* ── 매장 ── */
@@ -202,6 +206,8 @@ function shopLd(s) {
     address: { '@type': 'PostalAddress', streetAddress: street, addressLocality: '노원구', addressRegion: '서울특별시', addressCountry: 'KR' },
     sameAs: [s.place] };
   if (s.geo) j.geo = { '@type': 'GeoCoordinates', latitude: s.geo[0], longitude: s.geo[1] };
+  j.hasMenu = { '@type': 'Menu', name: `${s.name} 메뉴`, url: abs(`/shop/${s.key}/`) + '#menu', hasMenuSection: menuGroups(s.menu).map(g => ({ '@type': 'MenuSection', name: g,
+    hasMenuItem: s.menu.filter(m => m.g === g).map(m => ({ '@type': 'MenuItem', name: m.n, ...(m.d ? { description: m.d } : {}), ...(m.img ? { image: abs(m.img) } : {}), ...(m.p ? { offers: { '@type': 'Offer', price: Number(m.p.replace(/,/g, '')), priceCurrency: 'KRW' } } : {}) })) })) };
   if (OHS[s.key]) j.openingHoursSpecification = OHS[s.key].map(x => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: x.d, opens: x.o, closes: x.c }));
   return j;
 }
@@ -229,7 +235,7 @@ function pageHome() {
 <section class="sec about">${head('ABOUT', '산이 먼저냐, 밥이 먼저냐', '', 'h2')}
 <div class="about-b">
 <p>수락산역 3번 출구를 나오면 두 가지 유혹이 동시에 손짓합니다. 한쪽은 해발 637m 수락산 주봉, 다른 한쪽은 걸어서 5분 거리 <strong>수락산 디자인거리</strong>, 흔히 <strong>수락산역 먹자골목</strong>이라 부르는 맛집 골목. 수락스트릿은 그 갈림길에서 「오늘은 무엇부터」를 함께 고민해 주는 동네 안내서입니다.</p>
-<p>등산 전엔 <a href="/shop/ogonggimbap/">오공김밥</a>에서 든든한 한 줄을 챙기고, 하산 후엔 <a href="/shop/kumakitchen/">쿠마키친</a>의 바삭한 카츠나 <a href="/shop/palseondang/">팔선당</a>의 불향 가득한 짜장으로 수고한 무릎을 달래 보세요. 가게 정보는 각 매장의 네이버 플레이스를 바탕으로 정리하고, 바뀌면 바로 고칩니다. (사장님보다 조금 늦게 알 수는 있습니다.)</p>
+<p>등산 전엔 <a href="/shop/ogonggimbap/">오공김밥</a>에서 든든한 한 줄을 챙기고, 하산 후엔 <a href="/shop/kumakitchen/">쿠마키친</a>의 바삭한 카츠나 <a href="/shop/palseondang/">팔선당</a>의 불향 가득한 짜장으로 수고한 무릎을 달래 보세요. 가게 정보는 각 매장의 메뉴판과 등록 정보를 바탕으로 정리하고, 바뀌면 바로 고칩니다. (사장님보다 조금 늦게 알 수는 있습니다.)</p>
 <p>매주 월요일에는 인물 연재 <a href="/people/">「수락산 사람들」</a>이 올라옵니다. 천상병 시인, 매월당 김시습처럼 이 산 아래 머물다 간 사람들의 이야기를 그림과 함께 천천히 풀어 놓습니다. 산은 늘 그 자리인데, 이야기는 매주 한 편씩 자랍니다.</p>
 <p><a href="/trail/">수락산 등산 코스</a>도 체력별로 챙겨 두었습니다. 정상을 노리는 주봉 코스부터 물소리 따라 걷는 벽운계곡, 가볍게 한 바퀴 도는 둘레길까지. 내려오는 길이 오르는 길보다 즐거운 동네, 수락산 디자인거리에 오신 걸 환영합니다.</p>
 </div>
@@ -259,7 +265,7 @@ function pageShop(s, i) {
 <section class="sec-s" id="menu"><div class="kicker">MENU</div><h2 class="h2">오늘, 뭐가 당기세요?</h2>
 ${langBar('', `shop/${s.key}/`)}
 ${s.menuImg ? `<img class="menu-img" src="${img(s.menuImg)}" alt="${esc(s.name)} 대표 메뉴" loading="lazy"/>` : ''}
-<ul class="menu">${menuList(s.menu, { g: x => esc(x), m: m => `<li><div class="mn-row"><span class="mn-n">${esc(m.n)}${m.best ? '<em>대표</em>' : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">${m.p}원</span>` : ''}</div>${m.d ? `<p>${esc(m.d)}</p>` : ''}</li>` })}</ul>
+${menuNav(s.menu)}<ul class="menu">${menuList(s.menu, { g: x => esc(x), m: m => menuItem(m, `${s.name} ${m.n}`, `<div class="mn-row"><span class="mn-n">${esc(m.n)}${m.best ? '<em>대표</em>' : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">${m.p}원</span>` : ''}</div>${m.d ? `<p>${esc(m.d)}</p>` : ''}`) })}</ul>
 <p class="small">${esc(s.menuNote)}</p></section></div>
 <aside class="sh-side"><div class="info"><div class="info-k">VISIT</div><dl>
 <dt>주소</dt><dd>${esc(s.addr)}</dd><dt>오는 길</dt><dd>${esc(s.way)}</dd><dt>영업</dt><dd>${s.hours.map(esc).join('<br/>')}</dd>
@@ -284,7 +290,7 @@ function pageForeignShop(l, s) {
 <div class="sh-mark">${esc(s.mark)}</div><div class="kicker light">${esc(T(s.cat))}</div><h1>${esc(nm)}</h1><p>${esc(T(s.tagline))}</p></div></section>
 <div class="wrap">${langBar(l.code, `shop/${s.key}/`)}<div class="sh-grid"><div class="sh-main">
 <section class="sec-s"><div class="kicker">MENU</div><h2 class="h2">${u('menu')}</h2><p class="small">${u('korean')}</p>
-<ul class="menu">${menuList(s.menu, { g: x => esc(T(x)), m: m => `<li><div class="mn-row"><span class="mn-n">${esc(cap1(T(m.n)))}${m.best ? `<em>${u('best')}</em>` : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">₩${m.p}</span>` : ''}</div><div class="mn-ko" lang="ko">${esc(m.n)}</div>${m.d ? `<p>${esc(T(m.d))}</p>` : ''}</li>` })}</ul></section>
+${menuNav(s.menu, x => T(x))}<ul class="menu">${menuList(s.menu, { g: x => esc(T(x)), m: m => menuItem(m, `${nm} ${T(m.n)}`, `<div class="mn-row"><span class="mn-n">${esc(cap1(T(m.n)))}${m.best ? `<em>${u('best')}</em>` : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">₩${m.p}</span>` : ''}</div><div class="mn-ko" lang="ko">${esc(m.n)}</div>${m.d ? `<p>${esc(T(m.d))}</p>` : ''}`) })}</ul><p class="small">${esc(T(s.menuNote))}</p></section>
 <section class="sec-s"><div class="kicker">STORY</div><h2 class="h2">${u('story')}</h2><p class="lead">${esc(T(s.lead))}</p>${s.story.split('\n').map(x => `<p>${esc(T(x))}</p>`).join('')}</section>
 <section class="pts">${s.points.map(p => `<div class="pt"><div class="pt-k">${esc(p.k)}</div><h3>${esc(T(p.h))}</h3><p>${esc(T(p.d))}</p></div>`).join('')}</section></div>
 <aside class="sh-side"><div class="info"><div class="info-k">VISIT</div><dl>

@@ -518,3 +518,17 @@ html:lang(ja) .mn-p,html:lang(zh-CN) .mn-p,html:lang(ja) .lang a,html:lang(zh-CN
 .sh-grid{grid-template-columns:minmax(0,1fr)}
 @media (min-width:1000px){.sh-grid{grid-template-columns:minmax(0,1fr) 340px}}
 .mn-n{min-width:0}
+
+/* 전체 메뉴: 분류 단추 + 사진 줄 */
+.mn-nav{position:sticky;top:61px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 0;background:var(--paper);scrollbar-width:none}
+.mn-nav::-webkit-scrollbar{display:none}
+.mn-nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:14px;font-weight:700;white-space:nowrap}
+.menu li.mn-g{scroll-margin-top:132px}
+.menu li.has-im{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:start}
+.mn-im{display:block;width:104px;height:78px;object-fit:cover;border-radius:6px;background:#fff}
+.menu li.has-im .mn-row{flex-direction:column;align-items:flex-start;gap:1px}
+.menu li.has-im .mn-dot{display:none}
+.menu li.has-im .mn-n{font-size:17px;line-height:1.45}
+.menu li.has-im .mn-p{font-size:16px}
+@media (min-width:760px){.menu li.has-im{grid-template-columns:148px minmax(0,1fr);gap:18px}.mn-im{width:148px;height:111px}}
+@media (min-width:1000px){.mn-nav{top:77px}.menu li.mn-g{scroll-margin-top:148px}}

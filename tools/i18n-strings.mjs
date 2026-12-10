@@ -28,6 +28,7 @@ export function sources(D) {
     s.points.forEach(p => { add(p.h); add(p.d); });
     s.menu.forEach(m => { add(m.n); add(m.d); add(m.g); });
     s.hours.forEach(add);
+    add(s.menuNote);
   }
   return [...set];
 }

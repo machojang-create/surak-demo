@@ -1,9 +1,9 @@
 /* 외국어 매장 안내에 들어가는 한국어 문장 모음 — build.mjs 와 translate.mjs 가 같이 쓴다.
    매장 자료(site-data.json)에 메뉴를 더하면 여기서 자동으로 번역 대상이 된다. */
 export const LANGS = [
-  { code: 'en', html: 'en', og: 'en_US', label: 'English', name: 'English' },
-  { code: 'zh', html: 'zh-CN', og: 'zh_CN', label: '中文', name: 'Simplified Chinese' },
-  { code: 'ja', html: 'ja', og: 'ja_JP', label: '日本語', name: 'Japanese' },
+  { code: 'en', short: 'EN', html: 'en', og: 'en_US', label: 'English', name: 'English' },
+  { code: 'zh', short: '中', html: 'zh-CN', og: 'zh_CN', label: '中文', name: 'Simplified Chinese' },
+  { code: 'ja', short: '日', html: 'ja', og: 'ja_JP', label: '日本語', name: 'Japanese' },
 ];
 
 /* 화면 고정 문구 */

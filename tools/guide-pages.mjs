@@ -67,6 +67,35 @@ function days(w, today) {
   return out;
 }
 
+/* 날마다 바뀌는 날씨 문장은 번역 API 없이 이 틀로 만든다(자동 갱신 작업에는 키가 없다) */
+const SKY = { '천둥번개': ['Thunderstorms', '雷阵雨', '雷雨'], '진눈깨비': ['Sleet', '雨夹雪', 'みぞれ'], '눈': ['Snow', '雪', '雪'], '비': ['Rain', '雨', '雨'], '안개': ['Fog', '雾', '霧'], '구름 조금': ['Partly cloudy', '少云', '晴れ時々くもり'], '흐림': ['Cloudy', '阴', 'くもり'], '대체로 맑음': ['Mostly sunny', '大部晴朗', 'おおむね晴れ'], '맑음': ['Sunny', '晴', '晴れ'] };
+const MEMO = { '능선·바위 산행은 미루세요': ['Postpone ridge and rock routes', '请推迟山脊和岩石路线', '尾根・岩場の登山は延期を'], '결빙 주의, 아이젠 필수': ['Ice: crampons essential', '注意结冰，必须带冰爪', '凍結注意、アイゼン必携'], '젖은 바위 미끄럼 주의': ['Wet rocks are slippery', '岩石湿滑，请小心', '濡れた岩は滑ります'], '정상 강추위, 방한 장비 챙기기': ['Bitter cold on top: bring winter gear', '山顶严寒，请带好防寒装备', '山頂は厳寒、防寒装備を'], '정상 영하, 장갑·아이젠 챙기기': ['Below zero on top: gloves and crampons', '山顶零下，请带手套和冰爪', '山頂は氷点下、手袋とアイゼンを'], '능선 강풍 주의': ['Strong wind on the ridge', '山脊风大，请注意', '尾根の強風に注意'], '한낮 산행 피하기': ['Avoid hiking at midday', '避免正午登山', '日中の登山は避けて'], '걷기 좋음': ['Good for walking', '适合徒步', '歩きやすい日'] };
+const WD = { '일': ['Sun', '周日', '日'], '월': ['Mon', '周一', '月'], '화': ['Tue', '周二', '火'], '수': ['Wed', '周三', '水'], '목': ['Thu', '周四', '木'], '금': ['Fri', '周五', '金'], '토': ['Sat', '周六', '土'] };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export function weatherBlocks(list, stamp) {
+  return lang => {
+    if (!list.length) return { sum: '', tbl: '' };
+    const k = { en: 0, zh: 1, ja: 2 }[lang];
+    const sk = v => SKY[v.sky][k], wd = v => WD[v.wd][k];
+    const day = v => lang === 'en' ? `${wd(v)}, ${MON[+v.d.slice(5, 7) - 1]} ${+v.d.slice(8, 10)}` : lang === 'zh' ? `${+v.d.slice(5, 7)}月${+v.d.slice(8, 10)}日（${wd(v)}）` : `${+v.d.slice(5, 7)}月${+v.d.slice(8, 10)}日（${wd(v)}）`;
+    const f = list[0], hi = n => Math.round(n - DROP);
+    const weekend = list.filter(v => v.wd === '토' || v.wd === '일').slice(0, 2);
+    const sum = lang === 'en' ? `<p class="lead">${day(f)}: ${sk(f)} on Suraksan. Around Suraksan Station ${f.lo}° to ${f.hi}°C; the 637 m summit is estimated at ${hi(f.lo)}° to ${hi(f.hi)}°C.</p>`
+      : lang === 'zh' ? `<p class="lead">${day(f)}水落山天气：${sk(f)}。水落山站一带气温${f.lo}至${f.hi}度，637米主峰约${hi(f.lo)}至${hi(f.hi)}度（估算）。</p>`
+        : `<p class="lead">${day(f)}の水落山は${sk(f)}。水落山駅周辺の気温は${f.lo}度から${f.hi}度、標高637mの主峰は約${hi(f.lo)}度から${hi(f.hi)}度（目安）です。</p>`;
+    const wk = weekend.length ? '<p>' + (lang === 'en' ? 'This weekend: ' : lang === 'zh' ? '本周末：' : '今週末：') + weekend.map(v => `${day(v)} ${sk(v)} ${v.lo}~${v.hi}°C`).join(lang === 'en' ? '; ' : '、') + '</p>' : '';
+    const H = { en: ['7-day weather forecast', 'Date', 'Sky · hiking note', 'Station', 'Summit (est.)', `Forecast received ${stamp.slice(0, 10)} ${stamp.slice(11, 16)} (KST). Data: MET Norway. Later days may change; check warnings at the <a href="https://www.weather.go.kr/" target="_blank" rel="noopener">Korea Meteorological Administration</a> before you go.`],
+      zh: ['水落山7天天气预报', '日期', '天气 · 登山提示', '水落山站', '山顶（估算）', `预报获取时间 ${stamp.slice(0, 10)} ${stamp.slice(11, 16)}（韩国时间）。数据来源 MET Norway。日期越远越可能变化，出发前请查看<a href="https://www.weather.go.kr/" target="_blank" rel="noopener">韩国气象厅</a>的预警。`],
+      ja: ['水落山の7日間天気予報', '日付', '天気 · 登山メモ', '水落山駅', '山頂（目安）', `${stamp.slice(0, 10)} ${stamp.slice(11, 16)}（韓国時間）に取得した予報です。データ：MET Norway。先の日付ほど変わる可能性があるため、出発前に<a href="https://www.weather.go.kr/" target="_blank" rel="noopener">韓国気象庁</a>の注意報を確認してください。`] }[lang];
+    const tbl = `<h2 class="h2">${H[0]}</h2>
+<div class="tbl wxt"><table><thead><tr><th>${H[1]}</th><th>${H[2]}</th><th>${H[3]}</th><th>${H[4]}</th></tr></thead><tbody>
+${list.map(v => `<tr><th>${v.d.slice(5).replace('-', '/')} (${wd(v)})</th><td><strong>${sk(v)}</strong>${v.rain >= 0.1 ? ` ${v.rain}mm` : ''}<br/><small>${MEMO[v.memo][k]}</small></td><td class="n">${v.lo}° / ${v.hi}°</td><td class="n">${hi(v.lo)}° / ${hi(v.hi)}°</td></tr>`).join('\n')}
+</tbody></table></div>
+<p class="small">${H[5]}</p>`;
+    return { sum: sum + wk, tbl };
+  };
+}
+
 export function pageWeather(c, w) {
   const { esc, S, abs, head, layout, write, wxBox, TODAY, ttl } = c;
   const list = w ? days(w, TODAY) : [];
@@ -87,7 +116,7 @@ ${list.map(v => `<tr><th>${v.d.slice(5).replace('-', '/')} (${v.wd})</th><td><st
     ['산불조심기간에는 등산로가 닫히나요?', '봄·가을 산불조심기간에는 일부 탐방로가 통제될 수 있습니다. 수락산은 서울 노원구와 경기 의정부시·남양주시에 걸쳐 있으니 출발하는 쪽 지자체 공지를 확인하세요.'],
   ];
   const body = `<div class="wrap narrow"><article class="art">${head('SURAKSAN WEATHER', '수락산 날씨', '오늘·내일·주말 산행 전에 확인하세요. 매일 새벽 갱신합니다.')}
-${summary}${wxBox(false)}${table}
+<!--wx:sum-->${summary}<!--/wx:sum-->${wxBox(false)}<!--wx:tbl-->${table}<!--/wx:tbl-->
 <h2 class="h2">계절별 수락산 산행 옷차림</h2>
 <div class="art-body">
 <p><strong>겨울(12~2월)</strong> — 정상은 영하로 내려가는 날이 많습니다. 아이젠, 장갑, 모자, 보온병을 챙기고 해가 일찍 지니 오후 3시 전에는 내려오기 시작하세요.</p>
@@ -101,7 +130,7 @@ ${summary}${wxBox(false)}${table}
     keywords: '수락산 날씨, 수락산 날씨 실시간, 수락산 정상 날씨, 수락산 주말 날씨, 수락산 등산',
     crumbs: [['수락스트릿', '/'], ['등산로', '/trail/'], ['수락산 날씨', '/weather/']],
     ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: '수락산 날씨', url: abs('/weather/'), inLanguage: 'ko-KR', ...(w ? { dateModified: stamp.slice(0, 19) + '+09:00' } : {}), about: { '@type': 'Mountain', name: '수락산' } },
-      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] }));
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] }), weatherBlocks(list, stamp));
 }
 
 export function pageFood(c) {

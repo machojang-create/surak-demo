@@ -1,35 +1,83 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://surakstreet.com/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://surakstreet.com/en/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/shop/palseondang/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/shop/kumakitchen/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/shop/ogonggimbap/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://surakstreet.com/play/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/people/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/people/01-cheon-sangbyeong/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/people/02-kim-siseup/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/people/03-park-sedang/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/en/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/play/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/play/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/play/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/play/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/people/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/people/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/people/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/people/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/people/01-cheon-sangbyeong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/people/01-cheon-sangbyeong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/people/01-cheon-sangbyeong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/people/01-cheon-sangbyeong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/people/02-kim-siseup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/people/02-kim-siseup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/people/02-kim-siseup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/people/02-kim-siseup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/people/03-park-sedang/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/people/03-park-sedang/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/people/03-park-sedang/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/people/03-park-sedang/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/en/shop/palseondang/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/en/shop/kumakitchen/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/en/shop/ogonggimbap/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://surakstreet.com/zh/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/zh/shop/palseondang/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/zh/shop/kumakitchen/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/zh/shop/ogonggimbap/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://surakstreet.com/ja/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/ja/shop/palseondang/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/ja/shop/kumakitchen/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/ja/shop/ogonggimbap/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://surakstreet.com/column/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/column/halfday/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/column/mealtime/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/column/winter-weather/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/column/winter-soup/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/trail/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/trail/jubong/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/trail/byeokun-valley/</loc><lastmod>2026-12-10</lastmod></url>
-  <url><loc>https://surakstreet.com/trail/dulle/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://surakstreet.com/en/column/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/column/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/column/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/column/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/column/halfday/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/column/halfday/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/column/halfday/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/column/halfday/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/column/mealtime/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/column/mealtime/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/column/mealtime/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/column/mealtime/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/column/winter-weather/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/column/winter-weather/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/column/winter-weather/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/column/winter-weather/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/column/winter-soup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/column/winter-soup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/column/winter-soup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/column/winter-soup/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/trail/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/trail/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/trail/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/trail/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/trail/jubong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/trail/jubong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/trail/jubong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/trail/jubong/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/trail/byeokun-valley/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/trail/byeokun-valley/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/trail/byeokun-valley/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/trail/byeokun-valley/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/trail/dulle/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/trail/dulle/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/trail/dulle/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/trail/dulle/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/food/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/food/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/food/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/food/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/en/weather/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/zh/weather/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://surakstreet.com/ja/weather/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://surakstreet.com/weather/</loc><lastmod>2026-12-11</lastmod></url>
 </urlset>

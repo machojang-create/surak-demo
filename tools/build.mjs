@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { LANGS, UI } from './i18n-strings.mjs';
-import { getWeather, pageWeather, pageFood } from './guide-pages.mjs';
+import { localize } from './i18n-html.mjs';
+import { getWeather, pageWeather, pageFood, weatherBlocks } from './guide-pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const D = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/site-data.json'), 'utf8'));
@@ -27,6 +28,8 @@ const ttl = t => (t + ' | ' + S.name).length <= 40 ? t + ' | ' + S.name : t;
 const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const TODAY = process.env.BUILD_DATE || todayKST();
 const warn = []; const written = [];
+/* tools/translate.mjs 가 부르는 「문장 모으기」 — 파일은 안 쓰고 번역 없는 문장만 모은다 */
+const HARVEST = process.env.I18N_HARVEST || '';
 
 /* ── 공용 ── */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -110,8 +113,46 @@ const svg = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" st
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231C1A17'/%3E%3Ctext x='32' y='44' font-family='serif' font-size='34' font-weight='700' text-anchor='middle' fill='%23E6D3B3'%3ES%3C/text%3E%3C/svg%3E";
 
 /* ── 레이아웃 (SEO 머리 포함) ── */
+/* ── 머리글·꼬리말 (외국어 화면은 이 한국어 틀을 번역해 쓴다) ── */
+const hdLang = (p, cur) => `<!--hdlang--><nav class="hd-lang" aria-label="Language">${[{ code: 'ko', html: 'ko', short: '한' }, ...LANGS].map(l => `<a href="${l.code === 'ko' ? '' : '/' + l.code}${p === '/404.html' ? '/' : p}" lang="${l.html}"${cur === l.code ? ' class="on" aria-current="true"' : ''}>${l.short}</a>`).join('')}</nav><!--/hdlang-->`;
+const chromeTop = (p, sec) => `<header class="hd"><div class="hd-in">
+  <a class="logo" href="/" aria-label="${esc(S.name)} 처음으로"><img class="logo-mark" src="/img/brand/logo.png" alt="" width="50" height="40"/><span class="logo-txt"><span class="logo-en">${esc(S.nameEn)}</span><span class="logo-ko">수락스트릿 · 수락산 디자인거리</span></span></a>
+  <nav class="nav" aria-label="주 메뉴">${MENU.map(m => `<a href="${m.href}"${m.id === sec ? ' class="on" aria-current="page"' : ''}>${m.label}</a>`).join('')}</nav>
+  ${hdLang(p, 'ko')}
+</div></header>
+<main id="page">
+`;
+const chromeBottom = sec => `
+</main>
+<footer class="ft"><div class="ft-in">
+  <div class="ft-logo"><img class="ft-mark" src="/img/brand/logo-light.png" alt="" width="50" height="40"/>${esc(S.nameEn)}</div>
+  <div class="ft-sub">서울 노원구 수락산 디자인거리 · 수락산역 3번 출구</div>
+  <nav class="ft-nav">${MENU.map(m => `<a href="${m.href}">${m.label}</a>`).join('')}<a href="/food/">수락산역 맛집</a><a href="/weather/">수락산 날씨</a></nav>
+  <div class="ft-note">매장 정보는 각 매장의 메뉴판과 매장 등록 정보를 바탕으로 정리했으며, 바뀔 수 있습니다.</div>
+  <div class="ft-copy">© 2026 ${esc(S.name)}</div>
+</div></footer>
+<nav class="tb" aria-label="하단 메뉴">${MENU.map(m => `<a href="${m.href}"${m.id === sec ? ' class="on" aria-current="page"' : ''}>${svg(m.ic)}<span>${m.label}</span></a>`).join('')}</nav>
+`;
+const loc = (html, l) => localize(html, { code: l.code, htmlLang: l.html, base: BASE, t: ko => pageTr(l, ko) });
+function chromeLocal(l, p, sec, body) {
+  const fix = h => loc(h, l).replace(/<!--hdlang-->[\s\S]*?<!--\/hdlang-->/, () => hdLang(p, l.code));
+  return fix(chromeTop(p, sec)) + body + fix(chromeBottom(sec));
+}
+/* 한국어 화면 한 장 → 외국어 화면 한 장 */
+function localPage(html, l, p, wx) {
+  if (wx) html = html.replace(/<!--wx:(sum|tbl)-->[\s\S]*?<!--\/wx:\1-->/g, (_, k) => `<div lang="${l.html}">${wx(l.code)[k]}</div>`);
+  const url = abs('/' + l.code + p);
+  return loc(html, l)
+    .replace('<html lang="ko">', `<html lang="${l.html}">`)
+    .replace(/<meta name="keywords"[^>]*\/>\n/, '')
+    .replace(/(<link rel="canonical" href=")[^"]*/, (_, a) => a + url)
+    .replace(/(<meta property="og:url" content=")[^"]*/, (_, a) => a + url)
+    .replace('content="ko_KR"', `content="${l.og}"`)
+    .replace(/<!--hdlang-->[\s\S]*?<!--\/hdlang-->/, () => hdLang(p, l.code));
+}
 function layout({ p, title, desc, image, type = 'website', sec, body, ld = [], crumbs, published, keywords, fl, alts }) {
   const url = abs(p);
+  if (!alts && p !== '/404.html') alts = altsFor(p.slice(1));
   const _og = image || 'img/shops/ogong-hero.webp'; const _ogJpg = _og.replace(/.webp$/, '.jpg');
   const ogImg = abs(fs.existsSync(path.join(ROOT, _ogJpg)) ? _ogJpg : _og);
   const jsonld = [...ld];
@@ -127,7 +168,7 @@ ${keywords ? `<meta name="keywords" content="${esc(keywords)}"/>\n` : ''}<link r
 ${(alts || []).map(a => `<link rel="alternate" hreflang="${a[0]}" href="${abs(a[1])}"/>\n`).join('')}
 <meta name="robots" content="index,follow,max-image-preview:large"/>
 <meta property="og:type" content="${type}"/>
-<meta property="og:site_name" content="${esc(S.name)}"/>
+<meta property="og:site_name" content="${esc(fl ? S.nameEn : S.name)}"/>
 <meta property="og:locale" content="${fl ? fl.og : 'ko_KR'}"/>
 <meta property="og:title" content="${esc(title)}"/>
 <meta property="og:description" content="${esc(desc)}"/>
@@ -138,7 +179,7 @@ ${published ? `<meta property="article:published_time" content="${published}T09:
 <link rel="icon" type="image/png" sizes="96x96" href="${abs('img/brand/favicon-96.png')}"/>
 <link rel="apple-touch-icon" sizes="180x180" href="${abs('img/brand/apple-touch-icon.png')}"/>
 <link rel="manifest" href="/site.webmanifest"/>
-<link rel="alternate" type="application/rss+xml" title="${esc(S.name)}" href="/rss.xml"/>
+<link rel="alternate" type="application/rss+xml" title="${esc(fl ? S.nameEn : S.name)}" href="/rss.xml"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;600;700&display=swap"/>
@@ -147,28 +188,17 @@ ${published ? `<meta property="article:published_time" content="${published}T09:
 ${jsonld.map(j => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join('\n')}
 </head>
 <body>
-${fl ? foreignChrome(fl, body) : `<header class="hd"><div class="hd-in">
-  <a class="logo" href="/" aria-label="${esc(S.name)} 처음으로"><img class="logo-mark" src="/img/brand/logo.png" alt="" width="50" height="40"/><span class="logo-txt"><span class="logo-en">${esc(S.nameEn)}</span><span class="logo-ko">수락스트릿 · 수락산 디자인거리</span></span></a>
-  <nav class="nav" aria-label="주 메뉴">${MENU.map(m => `<a href="${m.href}"${m.id === sec ? ' class="on" aria-current="page"' : ''}>${m.label}</a>`).join('')}</nav>
-</div></header>
-<main id="page">
-${body}
-</main>
-<footer class="ft"><div class="ft-in">
-  <div class="ft-logo"><img class="ft-mark" src="/img/brand/logo-light.png" alt="" width="50" height="40"/>${esc(S.nameEn)}</div>
-  <div class="ft-sub">서울 노원구 수락산 디자인거리 · 수락산역 3번 출구</div>
-  <nav class="ft-nav">${MENU.map(m => `<a href="${m.href}">${m.label}</a>`).join('')}<a href="/food/">수락산역 맛집</a><a href="/weather/">수락산 날씨</a></nav>
-  <div class="ft-note">매장 정보는 각 매장의 메뉴판과 매장 등록 정보를 바탕으로 정리했으며, 바뀔 수 있습니다.</div>
-  <div class="ft-copy">© 2026 ${esc(S.name)}</div>
-</div></footer>
-<nav class="tb" aria-label="하단 메뉴">${MENU.map(m => `<a href="${m.href}"${m.id === sec ? ' class="on" aria-current="page"' : ''}>${svg(m.ic)}<span>${m.label}</span></a>`).join('')}</nav>
-`}
+${fl ? chromeLocal(fl, p.slice(fl.code.length + 1), sec, body) : chromeTop(p, sec) + body + chromeBottom(sec)}
 <script src="/js/site.js?${VER}" defer></script>
 ${body.includes('data-wx') ? `<script src="/js/weather.js?${VER}" defer></script>\n` : ''}</body>
 </html>
 `;
 }
-function write(p, html) {
+function write(p, html, wx) {
+  const korean = !LANGS.some(l => p.startsWith('/' + l.code + '/'));
+  /* 매장 화면은 pageForeignShop 이 따로 만든다 */
+  if (korean && p !== '/404.html' && !p.startsWith('/shop/')) LANGS.forEach(l => write('/' + l.code + p, localPage(html, l, p, wx)));
+  if (HARVEST) return;
   const file = p.endsWith('/') ? path.join(ROOT, p, 'index.html') : path.join(ROOT, p);
   fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, html); written.push(p);
   MOD[p] = OLD[p] && OLD[p].html === norm(html) ? OLD[p].mod : TODAY;
@@ -178,23 +208,9 @@ const missing = new Set();
 const tr = (l, ko) => { if (!ko) return ''; const v = I18N[l.code][String(ko).trim()]; if (!v) { missing.add(l.code + ': ' + ko); return ko; } return v; };
 const cap1 = x => x ? x.charAt(0).toUpperCase() + x.slice(1) : x;
 const altsFor = tail => [['ko', '/' + tail], ...LANGS.map(l => [l.html, '/' + l.code + '/' + tail]), ['x-default', '/' + tail]];
-const langBar = (cur, tail) => `<nav class="lang" aria-label="Language">${cur ? `<a href="/${tail}" lang="ko">한국어</a>` : ''}${LANGS.map(l => `<a href="/${l.code}/${tail}" lang="${l.html}"${cur === l.code ? ' class="on" aria-current="true"' : ''}>${l.label}</a>`).join('')}</nav>`;
-function foreignChrome(l, body) {
-  const u = k => esc(tr(l, UI[k]));
-  return `<header class="hd"><div class="hd-in">
-  <a class="logo" href="/${l.code}/"><img class="logo-mark" src="/img/brand/logo.png" alt="" width="50" height="40"/><span class="logo-txt"><span class="logo-en">${esc(S.nameEn)}</span><span class="logo-ko">${u('guide')}</span></span></a>
-</div></header>
-<main id="page">
-${body}
-</main>
-<footer class="ft"><div class="ft-in">
-  <div class="ft-logo"><img class="ft-mark" src="/img/brand/logo-light.png" alt="" width="50" height="40"/>${esc(S.nameEn)}</div>
-  <nav class="ft-nav"><a href="/${l.code}/">${u('back')}</a><a href="/" lang="ko">${u('koreanSite')}</a></nav>
-  <div class="ft-note">${u('note')}</div>
-  <div class="ft-copy">© 2026 ${esc(S.nameEn)}</div>
-</div></footer>
-`;
-}
+const PAGE_I18N = Object.fromEntries(LANGS.map(l => { const f = path.join(ROOT, 'content/i18n', 'page-' + l.code + '.json'); return [l.code, fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}]; }));
+const pageMissing = Object.fromEntries(LANGS.map(l => [l.code, new Set()]));
+const pageTr = (l, ko) => { const v = PAGE_I18N[l.code][ko]; if (v) return v; pageMissing[l.code].add(ko); return ko; };
 const wxBox = (more = true) => `<section class="wx" data-wx aria-label="오늘 수락산 날씨"><div class="wx-h"><div class="kicker">TODAY ON SURAKSAN</div><h2>오늘 수락산 날씨</h2></div><div class="wx-b" aria-live="polite"><p class="wx-load">날씨를 불러오는 중이에요…</p></div><p class="wx-src">수락산역 일대 예보 · 자료 <a href="https://api.met.no/" target="_blank" rel="noopener">MET Norway</a> · 특보는 <a href="https://www.weather.go.kr/" target="_blank" rel="noopener">기상청 날씨누리</a></p>${more ? '<p class="gl"><a href="/weather/">수락산 날씨 7일 예보 →</a></p>' : ''}</section>`;
 const menuList = (list, row) => { let g = '', k = 0; return list.map(m => { const h = m.g && m.g !== g ? (g = m.g, ++k, true) : false; return (h ? `<li class="mn-g" id="mg-${k}">${row.g(m.g)}</li>` : '') + row.m(m); }).join(''); };
 const menuGroups = list => [...new Set(list.map(m => m.g).filter(Boolean))];
@@ -240,7 +256,7 @@ function pageHome() {
 <p class="hero-s">정상까지 637m, 김밥까지 407m. 오늘은 어느 쪽부터 가실래요?</p>
 <a class="hero-cta" href="#shops">가게 둘러보기 <i>↓</i></a></div></section>
 <div class="wrap">${wxBox()}<section class="sec" id="shops">${head('THE SHOPS', '디자인거리의 가게들', '수락산역 맛집 세 곳의 메뉴와 이야기.', 'h2')}
-<div class="sc-grid">${SHOPS.map((s, i) => shopCard(s, i)).join('')}</div><p class="gl"><a href="/food/">수락산역 맛집·먹자골목 한눈에 비교 →</a></p><div class="lang-line"><span lang="en">For visitors</span>${langBar('', '').replace(/<a href="\/" lang="ko">한국어<\/a>/, '')}</div></section>
+<div class="sc-grid">${SHOPS.map((s, i) => shopCard(s, i)).join('')}</div><p class="gl"><a href="/food/">수락산역 맛집·먹자골목 한눈에 비교 →</a></p></section>
 <section class="sec about">${head('ABOUT', '산이 먼저냐, 밥이 먼저냐', '', 'h2')}
 <div class="about-b">
 <p>수락산역 3번 출구를 나오면 두 가지 유혹이 동시에 손짓합니다. 한쪽은 해발 637m 수락산 주봉, 다른 한쪽은 걸어서 5분 거리 <strong>수락산 디자인거리</strong>, 흔히 <strong>수락산역 먹자골목</strong>이라 부르는 맛집 골목. 수락스트릿은 그 갈림길에서 「오늘은 무엇부터」를 함께 고민해 주는 동네 안내서입니다.</p>
@@ -277,7 +293,6 @@ function pageShop(s, i) {
 <section class="sec-s"><div class="kicker">OUR STORY</div><p class="lead">${esc(s.lead)}</p>${s.story.split('\n').map(x => `<p>${esc(x)}</p>`).join('')}</section>
 <section class="pts">${s.points.map(p => `<div class="pt"><div class="pt-k">${esc(p.k)}</div><h3>${esc(p.h)}</h3><p>${esc(p.d)}</p></div>`).join('')}</section>
 <section class="sec-s" id="menu"><div class="kicker">MENU</div><h2 class="h2">${esc(s.name.replace(/ 수락산점$/, ''))} 메뉴와 가격</h2>
-${langBar('', `shop/${s.key}/`)}
 ${s.menuImg ? `<img class="menu-img" src="${img(s.menuImg)}" alt="${esc(s.name)} 대표 메뉴" loading="lazy"/>` : ''}
 ${menuNav(s.menu)}<ul class="menu">${menuList(s.menu, { g: x => esc(x), m: m => menuItem(m, `${s.name} ${m.n}`, `<div class="mn-row"><span class="mn-n">${esc(m.n)}${m.best ? '<em>대표</em>' : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">${m.p}원</span>` : ''}</div>${m.d ? `<p>${esc(m.d)}</p>` : ''}`) })}</ul>
 <p class="small">${esc(s.menuNote)}</p></section></div>
@@ -303,7 +318,7 @@ function pageForeignShop(l, s) {
   const tel = 'tel:+82' + s.tel.replace(/-/g, '').replace(/^0/, '');
   const body = `<section class="sh-hero" style="background-image:url(${img(s.hero)})"><div class="sh-hero-sh"></div><div class="sh-hero-in"><a class="back light" href="/${l.code}/">← ${u('back')}</a>
 <div class="sh-mark">${esc(s.mark)}</div><div class="kicker light">${esc(T(s.cat))}</div><h1>${esc(nm)}</h1><p>${esc(T(s.tagline))}</p></div></section>
-<div class="wrap">${langBar(l.code, `shop/${s.key}/`)}<div class="sh-grid"><div class="sh-main">
+<div class="wrap"><div class="sh-grid"><div class="sh-main">
 <section class="sec-s"><div class="kicker">MENU</div><h2 class="h2">${u('menu')}</h2><p class="small">${u('korean')}</p>
 ${menuNav(s.menu, x => T(x))}<ul class="menu">${menuList(s.menu, { g: x => esc(T(x)), m: m => menuItem(m, `${nm} ${T(m.n)}`, `<div class="mn-row"><span class="mn-n">${esc(cap1(T(m.n)))}${m.best ? `<em>${u('best')}</em>` : ''}</span><span class="mn-dot"></span>${m.p ? `<span class="mn-p">₩${m.p}</span>` : ''}</div><div class="mn-ko" lang="ko">${esc(m.n)}</div>${m.d ? `<p>${esc(T(m.d))}</p>` : ''}`) })}</ul><p class="small">${esc(T(s.menuNote))}</p></section>
 <section class="sec-s"><div class="kicker">STORY</div><h2 class="h2">${u('story')}</h2><p class="lead">${esc(T(s.lead))}</p>${s.story.split('\n').map(x => `<p>${esc(T(x))}</p>`).join('')}</section>
@@ -323,12 +338,6 @@ ${foreignGame(l)}
 function foreignCard(l, s) {
   const names = { en: { palseondang: 'Palseondang', kumakitchen: 'Kuma Kitchen', ogonggimbap: '50 Gimbap' }, zh: { palseondang: '八仙堂', kumakitchen: '熊厨房 Kuma Kitchen', ogonggimbap: '50紫菜包饭' }, ja: { palseondang: '八仙堂', kumakitchen: 'クマキッチン', ogonggimbap: 'オゴンキンパ' } };
   return `<a class="sc" href="/${l.code}/shop/${s.key}/"><div class="sc-img" style="background-image:url(${img(s.hero)})"><span class="sc-mark">${esc(s.mark)}</span></div><div class="sc-b"><div class="sc-meta">${esc(tr(l, s.cat))}</div><h2 class="sc-nm">${esc(names[l.code][s.key])}</h2><p class="sc-tag">${esc(tr(l, s.tagline))}</p><span class="more">${esc(tr(l, UI.menu))} <i>→</i></span></div></a>`;
-}
-function pageForeignHome(l) {
-  const body = `<div class="wrap"><section class="sec">${langBar(l.code, '').replace(/<a href="\/" lang="ko">한국어<\/a>/, '<a href="/" lang="ko">한국어</a>')}${head('SURAKSAN STATION · SEOUL', esc(tr(l, UI.homeTitle)), esc(tr(l, UI.homeLead)))}
-<div class="sc-grid">${SHOPS.map(s => foreignCard(l, s)).join('')}</div></section>
-${foreignGame(l)}</div>`;
-  write(`/${l.code}/`, layout({ p: `/${l.code}/`, fl: l, alts: [...LANGS.map(x => [x.html, `/${x.code}/`]), ['x-default', '/en/']], title: `${tr(l, UI.homeTitle)} | ${S.nameEn}`, desc: cut(tr(l, UI.homeLead), 155), sec: 'shops', body }));
 }
 /* 외국어 화면의 게임 칸 — 게임으로 바로 간다 */
 function foreignGame(l) {
@@ -460,12 +469,17 @@ function page404() {
 
 /* ── 실행: 생성 폴더 비우고 다시 만든다 ── */
 for (const d of ['food', 'weather', 'shop', 'play', 'people', 'column', 'trail', ...LANGS.map(l => l.code)])   /* ★ /game/ 은 다른 창이 올린 실제 게임 — 절대 지우지 않는다 */
- fs.rmSync(path.join(ROOT, d), { recursive: true, force: true });
+ if (!HARVEST) fs.rmSync(path.join(ROOT, d), { recursive: true, force: true });
 pageHome(); SHOPS.forEach(pageShop); pageGame(); pagePeople(); POSTS.forEach(pagePost);
-LANGS.forEach(l => { pageForeignHome(l); SHOPS.forEach(s => pageForeignShop(l, s)); });
+LANGS.forEach(l => { SHOPS.forEach(s => pageForeignShop(l, s)); });
 pageColumns(); COLS.forEach(pageColumn); pageTrails(); D.TRAILS.forEach(pageTrail); page404();
 const GUIDE = { esc, img, abs, head, layout, write, wxBox, ttl, SHOPS, S, TODAY };
-pageFood(GUIDE); pageWeather(GUIDE, await getWeather(ROOT));
+pageFood(GUIDE); pageWeather(GUIDE, HARVEST ? null : await getWeather(ROOT));
+if (HARVEST) {
+  fs.writeFileSync(HARVEST, JSON.stringify(Object.fromEntries(LANGS.map(l => [l.code, [...pageMissing[l.code]]]))));
+  process.exit(0);
+}
+for (const l of LANGS) if (pageMissing[l.code].size) warn.push(`${l.code} 화면에 번역 빠진 문장 ${pageMissing[l.code].size}개 — node tools/translate.mjs 를 돌려 주세요`);
 
 /* 사이트맵 · robots · RSS */
 const urls = written.filter(p => p !== '/404.html');

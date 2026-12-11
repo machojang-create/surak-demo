@@ -549,3 +549,10 @@ html:lang(ja) .mn-p,html:lang(zh-CN) .mn-p,html:lang(ja) .lang a,html:lang(zh-CN
 .tbl td.n{white-space:nowrap}
 .wxt table{font-size:13.5px}
 .wxt th,.wxt td{padding:10px 4px}
+
+/* 머리글 언어 단추 */
+.hd-lang{display:flex;gap:2px;flex-shrink:0;}
+.hd-lang a{display:inline-flex;align-items:center;justify-content:center;min-width:34px;min-height:44px;font-size:13px;font-weight:600;color:var(--mute);}
+.hd-lang a.on{color:var(--ink,#1C1A17);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;}
+@media (max-width:420px){.hd-in{padding:0 12px 0 16px;gap:8px;}.logo{min-width:0;gap:8px;}.logo-txt{min-width:0;}.logo-en{font-size:15px;letter-spacing:.08em;white-space:nowrap;}.logo-ko{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0;}}
+@media (min-width:1000px){.hd-lang{margin-left:18px;}}

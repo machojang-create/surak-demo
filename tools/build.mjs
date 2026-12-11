@@ -286,6 +286,7 @@ ${menuNav(s.menu)}<ul class="menu">${menuList(s.menu, { g: x => esc(x), m: m => 
 ${s.parking ? `<dt>주차</dt><dd>${esc(s.parking)}</dd>` : ''}<dt>전화</dt><dd><a href="tel:${s.tel.replace(/-/g, '')}">${esc(s.tel)}</a></dd></dl>
 <div class="btns"><a class="btn dark" href="tel:${s.tel.replace(/-/g, '')}">전화하기</a><a class="btn" href="${s.map}" target="_blank" rel="noopener">길찾기</a><a class="btn" href="${s.place}" target="_blank" rel="noopener">네이버 플레이스</a></div>
 <p class="small">영업시간·메뉴는 바뀔 수 있어요. 출발 전 네이버 플레이스에서 확인해 주세요.</p></div></aside></div>
+${gameCard()}
 <section class="sec"><div class="kicker">OTHER SHOPS</div><div class="sc-grid two">${SHOPS.filter(x => x.key !== s.key).map(x => shopCard(x, SHOPS.indexOf(x))).join('')}</div></section></div>`;
   write(`/shop/${s.key}/`, layout({ p: `/shop/${s.key}/`, title: ttl(`${SHOP_SEO[s.key].kw} ${s.name.replace(/ 수락산점$/, '')} 메뉴·가격`),
     desc: SHOP_SEO[s.key].desc, image: s.hero, sec: 'shops', body, alts: altsFor(`shop/${s.key}/`),
@@ -312,6 +313,7 @@ ${menuNav(s.menu, x => T(x))}<ul class="menu">${menuList(s.menu, { g: x => esc(T
 ${s.parking ? `<dt>${u('parking')}</dt><dd>${esc(T(s.parking))}</dd>` : ''}<dt>${u('tel')}</dt><dd><a href="${tel}">${esc(s.tel)}</a></dd></dl>
 <div class="btns"><a class="btn dark" href="${tel}">${u('call')}</a><a class="btn" href="${s.map}" target="_blank" rel="noopener">${u('map')}</a><a class="btn" href="${s.place}" target="_blank" rel="noopener">${u('place')}</a></div>
 <p class="small">${u('note')}</p></div></aside></div>
+${foreignGame(l)}
 <section class="sec"><div class="kicker">${u('others')}</div><div class="sc-grid two">${SHOPS.filter(x => x.key !== s.key).map(x => foreignCard(l, x)).join('')}</div></section></div>`;
   const p = `/${l.code}/shop/${s.key}/`;
   write(p, layout({ p, fl: l, alts: altsFor(`shop/${s.key}/`), title: `${nm} (${nameKo}) — ${T(UI.menu)} · ${T(s.cat)} | ${S.nameEn}`,
@@ -324,8 +326,16 @@ function foreignCard(l, s) {
 }
 function pageForeignHome(l) {
   const body = `<div class="wrap"><section class="sec">${langBar(l.code, '').replace(/<a href="\/" lang="ko">한국어<\/a>/, '<a href="/" lang="ko">한국어</a>')}${head('SURAKSAN STATION · SEOUL', esc(tr(l, UI.homeTitle)), esc(tr(l, UI.homeLead)))}
-<div class="sc-grid">${SHOPS.map(s => foreignCard(l, s)).join('')}</div></section></div>`;
+<div class="sc-grid">${SHOPS.map(s => foreignCard(l, s)).join('')}</div></section>
+${foreignGame(l)}</div>`;
   write(`/${l.code}/`, layout({ p: `/${l.code}/`, fl: l, alts: [...LANGS.map(x => [x.html, `/${x.code}/`]), ['x-default', '/en/']], title: `${tr(l, UI.homeTitle)} | ${S.nameEn}`, desc: cut(tr(l, UI.homeLead), 155), sec: 'shops', body }));
+}
+/* 외국어 화면의 게임 칸 — 게임으로 바로 간다 */
+function foreignGame(l) {
+  const G = D.GAME, T = k => esc(tr(l, UI[k]));
+  if (!G.url) return '';
+  return `<section class="sec gsec"><a class="gcard" href="${esc(G.url)}"><div class="gc-art"><img src="${img(G.banner)}" alt="${T('gameTitle')}" loading="lazy" width="1600" height="894"/></div>
+<div class="gc-b"><div class="kicker light">GAME · FREE</div><h2 class="gc-t">${T('gameTitle')}</h2><p style="margin-bottom:16px">${T('gameLead')}</p><span class="gc-go">${T('gamePlay')} <i>→</i></span></div></a></section>`;
 }
 /* 게임 카드(홈) — 대표 그림 + 세 사장님 + 바로 플레이 (2026-11-19 「배너와 카드가 재미없다」 개편) */
 function gameCard() {

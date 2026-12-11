@@ -15,6 +15,9 @@ export const UI = {
   homeTitle: '수락산역 먹자골목의 세 가게',
   homeLead: '서울 지하철 7호선 수락산역 3번 출구에서 걸어서 갈 수 있는 중식, 돈카츠, 김밥 가게입니다. 수락산 등산 전후에 들러 보세요.',
   koreanSite: '한국어 사이트', guide: '외국인 방문객 안내',
+  gameTitle: '세 가게가 나오는 웹게임',
+  gameLead: '낮에는 장사하고 밤에는 좀비를 막는 무료 웹게임 「수락산 스트릿」입니다. 설치 없이 바로 열립니다. 게임 안의 글은 한국어입니다.',
+  gamePlay: '게임 바로 하기',
 };
 
 const SHOP_FIELDS = ['cat', 'tagline', 'lead', 'addr', 'way', 'parking'];
